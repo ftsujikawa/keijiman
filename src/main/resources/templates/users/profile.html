@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プロフィール - 掲示板</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-info text-white">
+                        <h3><i class="fas fa-user me-2"></i>プロフィール</h3>
+                    </div>
+                    <div class="card-body">
+                        <!-- エラーメッセージ -->
+                        <div th:if="${errorMessage}" class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <span th:text="${errorMessage}"></span>
+                        </div>
+
+                        <!-- 成功メッセージ -->
+                        <div th:if="${successMessage}" class="alert alert-success" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <span th:text="${successMessage}"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-info-circle me-2"></i>基本情報</h5>
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <th width="30%"><i class="fas fa-user me-1"></i>ユーザー名:</th>
+                                        <td th:text="${user.username}"></td>
+                                    </tr>
+                                    <tr>
+                                        <th><i class="fas fa-id-card me-1"></i>表示名:</th>
+                                        <td th:text="${user.displayName}"></td>
+                                    </tr>
+                                    <tr>
+                                        <th><i class="fas fa-calendar-alt me-1"></i>登録日:</th>
+                                        <td th:text="${#temporals.format(user.createdAt, 'yyyy年MM月dd日 HH:mm')}"></td>
+                                    </tr>
+                                    <tr th:if="${user.updatedAt}">
+                                        <th><i class="fas fa-edit me-1"></i>更新日:</th>
+                                        <td th:text="${#temporals.format(user.updatedAt, 'yyyy年MM月dd日 HH:mm')}"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a th:href="@{/users/profile/edit}" class="btn btn-primary">
+                                    <i class="fas fa-edit me-2"></i>プロフィール編集
+                                </a>
+                                <a th:href="@{/}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-home me-2"></i>トップページ
+                                </a>
+                                <form th:action="@{/users/logout}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger" 
+                                            onclick="return confirm('ログアウトしますか？')">
+                                        <i class="fas fa-sign-out-alt me-2"></i>ログアウト
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

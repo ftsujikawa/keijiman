@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新規投稿 - 掲示板</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <!-- ナビゲーションバー -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">
+                <i class="fas fa-comments me-2"></i>掲示板
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">
+                            <i class="fas fa-home me-1"></i>ホーム
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/new}">
+                            <i class="fas fa-plus me-1"></i>新規投稿
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- メインコンテンツ -->
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-plus me-2"></i>新規投稿
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/posts}" th:object="${post}" method="post">
+                            <!-- タイトル -->
+                            <div class="mb-3">
+                                <label for="title" class="form-label">
+                                    <i class="fas fa-heading me-1"></i>タイトル
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       th:class="${#fields.hasErrors('title')} ? 'form-control is-invalid' : 'form-control'"
+                                       id="title" 
+                                       th:field="*{title}"
+                                       placeholder="投稿のタイトルを入力してください"
+                                       maxlength="100">
+                                <div th:if="${#fields.hasErrors('title')}" class="invalid-feedback">
+                                    <span th:errors="*{title}"></span>
+                                </div>
+                                <div class="form-text">
+                                    <span id="titleCount">0</span>/100文字
+                                </div>
+                            </div>
+
+                            <!-- 投稿者名 -->
+                            <div class="mb-3">
+                                <label for="author" class="form-label">
+                                    <i class="fas fa-user me-1"></i>投稿者名
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" 
+                                       class="form-control"
+                                       th:class="${#fields.hasErrors('author')} ? 'form-control is-invalid' : 'form-control'"
+                                       id="author" 
+                                       th:field="*{author}"
+                                       placeholder="あなたの名前を入力してください"
+                                       maxlength="50">
+                                <div th:if="${#fields.hasErrors('author')}" class="invalid-feedback">
+                                    <span th:errors="*{author}"></span>
+                                </div>
+                                <div class="form-text">
+                                    <span id="authorCount">0</span>/50文字
+                                </div>
+                            </div>
+
+                            <!-- 内容 -->
+                            <div class="mb-4">
+                                <label for="content" class="form-label">
+                                    <i class="fas fa-edit me-1"></i>内容
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <textarea class="form-control"
+                                          th:class="${#fields.hasErrors('content')} ? 'form-control is-invalid' : 'form-control'"
+                                          id="content" 
+                                          th:field="*{content}"
+                                          rows="8"
+                                          placeholder="投稿の内容を入力してください"
+                                          maxlength="1000"></textarea>
+                                <div th:if="${#fields.hasErrors('content')}" class="invalid-feedback">
+                                    <span th:errors="*{content}"></span>
+                                </div>
+                                <div class="form-text">
+                                    <span id="contentCount">0</span>/1000文字
+                                </div>
+                            </div>
+
+                            <!-- ボタン -->
+                            <div class="d-flex justify-content-between">
+                                <a th:href="@{/}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>戻る
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane me-2"></i>投稿する
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-light text-center text-muted py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">&copy; 2024 掲示板アプリケーション</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/script.js}"></script>
+    <script>
+        // 文字数カウンター
+        function updateCharCount(inputId, countId, maxLength) {
+            const input = document.getElementById(inputId);
+            const counter = document.getElementById(countId);
+            
+            function updateCount() {
+                const currentLength = input.value.length;
+                counter.textContent = currentLength;
+                
+                if (currentLength > maxLength * 0.9) {
+                    counter.parentElement.classList.add('text-warning');
+                } else {
+                    counter.parentElement.classList.remove('text-warning');
+                }
+                
+                if (currentLength >= maxLength) {
+                    counter.parentElement.classList.add('text-danger');
+                    counter.parentElement.classList.remove('text-warning');
+                } else {
+                    counter.parentElement.classList.remove('text-danger');
+                }
+            }
+            
+            input.addEventListener('input', updateCount);
+            updateCount(); // 初期化
+        }
+        
+        // ページ読み込み時に文字数カウンターを初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCharCount('title', 'titleCount', 100);
+            updateCharCount('author', 'authorCount', 50);
+            updateCharCount('content', 'contentCount', 1000);
+        });
+    </script>
+</body>
+</html>
