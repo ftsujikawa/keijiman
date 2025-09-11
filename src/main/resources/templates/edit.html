@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +9,12 @@
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body>
+    <!-- テーマ切り替えボタン -->
+    <div class="theme-toggle" onclick="toggleTheme()">
+        <i class="fas fa-moon" id="theme-icon"></i>
+        <span id="theme-text">ダーク</span>
+    </div>
+
     <!-- ナビゲーションバー -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
@@ -180,8 +186,47 @@
             updateCount(); // 初期化
         }
         
+        // テーマの初期化
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            
+            html.setAttribute('data-theme', savedTheme);
+            
+            if (savedTheme === 'dark') {
+                themeIcon.className = 'fas fa-sun';
+                themeText.textContent = 'ライト';
+            } else {
+                themeIcon.className = 'fas fa-moon';
+                themeText.textContent = 'ダーク';
+            }
+        }
+        
+        // テーマの切り替え
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            if (newTheme === 'dark') {
+                themeIcon.className = 'fas fa-sun';
+                themeText.textContent = 'ライト';
+            } else {
+                themeIcon.className = 'fas fa-moon';
+                themeText.textContent = 'ダーク';
+            }
+        }
+        
         // ページ読み込み時に文字数カウンターを初期化
         document.addEventListener('DOMContentLoaded', function() {
+            initTheme();
             updateCharCount('title', 'titleCount', 100);
             updateCharCount('author', 'authorCount', 50);
             updateCharCount('content', 'contentCount', 1000);

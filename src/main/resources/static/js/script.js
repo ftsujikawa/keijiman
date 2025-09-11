@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // ページ読み込み時のアニメーション
     document.body.classList.add('fade-in');
     
+    // テーマシステムの初期化
+    initThemeSystem();
+    
     // アラートの自動非表示
     autoHideAlerts();
     
@@ -380,6 +383,270 @@ window.addEventListener('error', function(e) {
     }
 });
 
+/**
+ * テーマシステムの初期化
+ */
+function initThemeSystem() {
+    // 保存されたテーマを読み込み（最初に実行）
+    loadSavedTheme();
+    
+    // テーマ切り替えボタンを作成
+    createThemeToggleButton();
+    
+    // システムテーマ変更の監視
+    if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+            // 自動切り替えが無効でない場合のみ反応
+            if (localStorage.getItem('autoThemeDisabled') !== 'true') {
+                const newTheme = e.matches ? 'dark' : 'light';
+                setTheme(newTheme);
+                saveTheme(newTheme);
+            }
+        });
+    }
+    
+    // 日の出・日の入り時刻に基づく自動切り替えを初期化
+    initAutoThemeSwitch();
+}
+
+/**
+ * テーマ切り替えボタンの作成
+ */
+function createThemeToggleButton() {
+    // ナビゲーションバーのボタンを設定
+    const navbarToggle = document.getElementById('navbar-theme-toggle');
+    if (navbarToggle) {
+        navbarToggle.addEventListener('click', toggleTheme);
+    }
+    
+    // フローティングボタンも作成（モバイル用）
+    const themeToggle = document.createElement('div');
+    themeToggle.className = 'theme-toggle d-md-none';
+    themeToggle.innerHTML = `
+        <i class="fas fa-moon" id="theme-icon"></i>
+        <span id="theme-text">ダーク</span>
+    `;
+    
+    themeToggle.addEventListener('click', toggleTheme);
+    document.body.appendChild(themeToggle);
+}
+
+/**
+ * テーマの切り替え
+ */
+function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    
+    setTheme(newTheme);
+    saveTheme(newTheme);
+    
+    // 自動切り替えを無効化（手動で切り替えた場合）
+    localStorage.setItem('autoThemeDisabled', 'true');
+}
+
+/**
+ * テーマの設定
+ */
+function setTheme(theme) {
+    // ナビゲーションバーのアイコンとテキスト
+    const navbarThemeIcon = document.getElementById('navbar-theme-icon');
+    const navbarThemeText = document.getElementById('navbar-theme-text');
+    
+    // フローティングボタンのアイコンとテキスト
+    const themeIcon = document.getElementById('theme-icon');
+    const themeText = document.getElementById('theme-text');
+    
+    if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        
+        // ナビゲーションバーのボタンを更新
+        if (navbarThemeIcon) {
+            navbarThemeIcon.className = 'fas fa-sun me-1';
+        }
+        if (navbarThemeText) {
+            navbarThemeText.textContent = 'ライト';
+        }
+        
+        // フローティングボタンを更新
+        if (themeIcon) {
+            themeIcon.className = 'fas fa-sun';
+        }
+        if (themeText) {
+            themeText.textContent = 'ライト';
+        }
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+        
+        // ナビゲーションバーのボタンを更新
+        if (navbarThemeIcon) {
+            navbarThemeIcon.className = 'fas fa-moon me-1';
+        }
+        if (navbarThemeText) {
+            navbarThemeText.textContent = 'ダーク';
+        }
+        
+        // フローティングボタンを更新
+        if (themeIcon) {
+            themeIcon.className = 'fas fa-moon';
+        }
+        if (themeText) {
+            themeText.textContent = 'ダーク';
+        }
+    }
+}
+
+/**
+ * テーマの保存
+ */
+function saveTheme(theme) {
+    localStorage.setItem('theme', theme);
+}
+
+/**
+ * 保存されたテーマの読み込み
+ */
+function loadSavedTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        setTheme(savedTheme);
+    } else {
+        // システムの設定を確認
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const defaultTheme = prefersDark ? 'dark' : 'light';
+        setTheme(defaultTheme);
+        saveTheme(defaultTheme);
+    }
+}
+
+/**
+ * 日の出・日の入り時刻に基づく自動切り替えの初期化
+ */
+function initAutoThemeSwitch() {
+    // 自動切り替えが無効化されている場合はスキップ
+    if (localStorage.getItem('autoThemeDisabled') === 'true') {
+        return;
+    }
+    
+    // 位置情報を取得して日の出・日の入り時刻を計算
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                const { latitude, longitude } = position.coords;
+                calculateSunTimes(latitude, longitude);
+            },
+            error => {
+                console.log('位置情報の取得に失敗しました。デフォルトの時刻を使用します。');
+                // デフォルトの時刻（東京）を使用
+                useDefaultSunTimes();
+            }
+        );
+    } else {
+        console.log('位置情報がサポートされていません。デフォルトの時刻を使用します。');
+        useDefaultSunTimes();
+    }
+}
+
+/**
+ * 日の出・日の入り時刻の計算
+ */
+function calculateSunTimes(latitude, longitude) {
+    const now = new Date();
+    const sunTimes = getSunTimes(now, latitude, longitude);
+    
+    checkAndSetAutoTheme(sunTimes.sunrise, sunTimes.sunset);
+    
+    // 1分ごとにチェック
+    setInterval(() => {
+        const currentTime = new Date();
+        const currentSunTimes = getSunTimes(currentTime, latitude, longitude);
+        checkAndSetAutoTheme(currentSunTimes.sunrise, currentSunTimes.sunset);
+    }, 60000);
+}
+
+/**
+ * デフォルトの日の出・日の入り時刻を使用
+ */
+function useDefaultSunTimes() {
+    // 東京の平均的な時刻を使用
+    const now = new Date();
+    const sunrise = new Date(now);
+    sunrise.setHours(6, 0, 0, 0); // 6:00
+    
+    const sunset = new Date(now);
+    sunset.setHours(18, 0, 0, 0); // 18:00
+    
+    checkAndSetAutoTheme(sunrise, sunset);
+    
+    // 1分ごとにチェック
+    setInterval(() => {
+        const currentTime = new Date();
+        const currentSunrise = new Date(currentTime);
+        currentSunrise.setHours(6, 0, 0, 0);
+        
+        const currentSunset = new Date(currentTime);
+        currentSunset.setHours(18, 0, 0, 0);
+        
+        checkAndSetAutoTheme(currentSunrise, currentSunset);
+    }, 60000);
+}
+
+/**
+ * 自動テーマ切り替えのチェックと設定
+ */
+function checkAndSetAutoTheme(sunrise, sunset) {
+    // 自動切り替えが無効化されている場合はスキップ
+    if (localStorage.getItem('autoThemeDisabled') === 'true') {
+        return;
+    }
+    
+    const now = new Date();
+    const shouldBeDark = now < sunrise || now > sunset;
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    
+    if (shouldBeDark && currentTheme !== 'dark') {
+        setTheme('dark');
+        saveTheme('dark');
+        showSuccessMessage('ダークモードに自動切り替えしました');
+    } else if (!shouldBeDark && currentTheme === 'dark') {
+        setTheme('light');
+        saveTheme('light');
+        showSuccessMessage('ライトモードに自動切り替えしました');
+    }
+}
+
+/**
+ * 簡易的な日の出・日の入り時刻計算
+ */
+function getSunTimes(date, latitude, longitude) {
+    // 簡易計算（実際の天文計算ではありませんが、デモ用途には十分）
+    const dayOfYear = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
+    const p = Math.asin(0.39795 * Math.cos(0.98563 * (dayOfYear - 173) * Math.PI / 180));
+    
+    const argument = -Math.tan(latitude * Math.PI / 180) * Math.tan(p);
+    let hourAngle = Math.acos(Math.max(-1, Math.min(1, argument)));
+    
+    const sunrise = new Date(date);
+    const sunset = new Date(date);
+    
+    const sunriseHour = 12 - (hourAngle * 12 / Math.PI) - (longitude / 15);
+    const sunsetHour = 12 + (hourAngle * 12 / Math.PI) - (longitude / 15);
+    
+    sunrise.setHours(Math.floor(sunriseHour), (sunriseHour % 1) * 60, 0, 0);
+    sunset.setHours(Math.floor(sunsetHour), (sunsetHour % 1) * 60, 0, 0);
+    
+    return { sunrise, sunset };
+}
+
+/**
+ * 自動テーマ切り替えの再有効化
+ */
+function enableAutoTheme() {
+    localStorage.removeItem('autoThemeDisabled');
+    initAutoThemeSwitch();
+    showSuccessMessage('自動テーマ切り替えを有効にしました');
+}
+
 // ユーティリティ関数をグローバルに公開
 window.KeijimanUtils = {
     showSuccessMessage,
@@ -388,5 +655,8 @@ window.KeijimanUtils = {
     showLoading,
     setupCharCounter,
     formatDate,
-    debounce
+    debounce,
+    toggleTheme,
+    setTheme,
+    enableAutoTheme
 };
