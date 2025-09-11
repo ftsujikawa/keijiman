@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class KeijimanApplication {
+public class KeijibanApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(KeijimanApplication.class, args);
+        SpringApplication.run(KeijibanApplication.class, args);
     }
 }
